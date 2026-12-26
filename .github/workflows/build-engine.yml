@@ -34,19 +34,14 @@ jobs:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: rustfmt, clippy
       - name: rustfmt
-        id: fmt
-        continue-on-error: true
-        run: cargo fmt --all -- --check > "$RUNNER_TEMP/fmt.diff" 2>&1; echo "rc=$?"; cat "$RUNNER_TEMP/fmt.diff" | head -400; exit $(test -s "$RUNNER_TEMP/fmt.diff" && echo 1 || echo 0)
-      - name: upload fmt diff
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: fmt-diff
-          path: ${{ runner.temp }}/fmt.diff
+        run: cargo fmt --all -- --check
       - name: clippy
         run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - name: test
-        run: cargo test --locked --all-targets
+        run: |
+          set -o pipefail
+          cargo test --locked --all-targets 2>&1 | tee test.log
+          { echo "### engine test results"; grep -E "Running|test result" test.log; } >> "$GITHUB_STEP_SUMMARY"
 
   build:
     name: build release (x86_64-unknown-linux-gnu)
@@ -68,8 +63,12 @@ jobs:
           BIN="target/$TARGET/release/bypassx-deobf"
           "$BIN" --version
           "$BIN" --help >/dev/null
-          ldd "$BIN" | tee /dev/stderr | grep -q "GLIBC" || true
-          objdump -T "$BIN" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
+          MAX=$(objdump -T "$BIN" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
+          echo "highest glibc symbol version required: ${MAX:-none}"
+          # Must run on glibc 2.35 (ubuntu-22.04 build) and newer, incl. Debian bookworm (2.36).
+          if [ -n "$MAX" ] && [ "$(printf '%s\n' GLIBC_2.35 "$MAX" | sort -V | tail -1)" != "GLIBC_2.35" ]; then
+            echo "::error::binary requires $MAX, newer than 2.35"; exit 1
+          fi
       - name: package
         run: |
           BIN="target/$TARGET/release/bypassx-deobf"
