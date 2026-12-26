@@ -20,7 +20,7 @@ export const CONFIG = {
   pastefyToken: process.env.PASTEFY_TOKEN || '',
   pastefyExpireDays: num('PASTEFY_EXPIRE_DAYS', 30),
 
-  engineUrl: process.env.ENGINE_URL || 'https://github.com/LegendXD221/BypassX-Deobf-Bot/releases/latest/download/bypassx-deobf.gz',
+  engineUrl: process.env.ENGINE_URL || 'https://github.com/Dekrypte0/BypassX-Deobf-Bot/releases/latest/download/bypassx-deobf.gz',
   enginePath: process.env.ENGINE_PATH || '',
   githubToken: process.env.GITHUB_TOKEN || '',
   varDir: path.join(repoRoot, 'var'),

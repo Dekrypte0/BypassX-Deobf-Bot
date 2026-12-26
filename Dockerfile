@@ -15,9 +15,11 @@ COPY . .
 # Engine: download precompiled binary (glibc 2.31+, ~147 MB unpacked) from the
 # release, verify it runs, and point ENGINE_PATH at it (skips boot-time fetch).
 # node:22-slim ships no curl/wget — use node's fetch + zlib.
+# NOTE: the build will fail until .github/workflows/build-engine.yml has published
+# the bypassx-deobf.gz release asset (see docs/ENGINE.md).
 RUN node -e "\
     const fs = require('fs'), zlib = require('zlib');\
-    fetch('https://github.com/LegendXD221/BypassX-Deobf-Bot/releases/latest/download/bypassx-deobf.gz')\
+    fetch('https://github.com/Dekrypte0/BypassX-Deobf-Bot/releases/latest/download/bypassx-deobf.gz')\
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })\
       .then(b => new Promise((res, rej) => zlib.gunzip(Buffer.from(b), (e, out) => e ? rej(e) : res(out))))\
       .then(out => { fs.writeFileSync('/app/bin/bypassx-deobf', out, { mode: 0o755 }); console.log('engine bytes:', out.length); })\

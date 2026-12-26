@@ -8,8 +8,8 @@
  *   1. ENGINE_PATH env (already-unpacked binary) — done.
  *   2. var/engine/bypassx-deobf from a previous run — done.
  *   3. ENGINE_URL (default: this repo's GitHub Release asset) — download.
- *   4. Fallback: raw.githubusercontent.com/LegendXD221/BypassX-Deobf (needs
- *      GITHUB_TOKEN if that repo is private).
+ *   4. Fallback: raw.githubusercontent.com/LegendXD221/BypassX-Deobf (legacy;
+ *      needs GITHUB_TOKEN if that repo is private).
  *
  * The binary is ~150 MB unpacked / ~50 MB gz. One-time download per machine.
  */
@@ -22,6 +22,7 @@ import { CONFIG, ensureVarDir } from '../src/config.js';
 
 const FALLBACKS = [
   CONFIG.engineUrl,
+  'https://github.com/Dekrypte0/BypassX-Deobf-Bot/releases/latest/download/bypassx-deobf.gz',
   'https://raw.githubusercontent.com/LegendXD221/BypassX-Deobf/main/web/bin/bypassx-deobf.gz',
 ];
 
@@ -64,7 +65,8 @@ async function main() {
   let lastErr = null;
   for (const url of FALLBACKS) {
     try {
-      const buf = await download(url, gzCache, { token: url.includes('raw.githubusercontent.com/LegendXD221/BypassX-Deobf/') ? CONFIG.githubToken : null });
+      const usesPrivateRepo = url.includes('raw.githubusercontent.com/LegendXD221/BypassX-Deobf/');
+      const buf = await download(url, gzCache, { token: usesPrivateRepo ? CONFIG.githubToken : null });
       const isGz = buf[0] === 0x1f && buf[1] === 0x8b;
       console.log(`unpacking engine (${(buf.length / 1024 / 1024).toFixed(1)} MB${isGz ? ', gzip' : ''})…`);
       const out = isGz ? zlib.gunzipSync(buf) : buf;
