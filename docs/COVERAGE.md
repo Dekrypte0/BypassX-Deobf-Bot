@@ -9,6 +9,7 @@ parses. Nothing is claimed beyond these rows.
 | Sample | Role | Detection | Engine run | Semantic check | Status |
 | --- | --- | --- | --- | --- | --- |
 | synthetic-escapes.lua | synthetic (this repo) | none | exit 0 | differential PASS (CI) | escape decode + string.char fold verified |
+| synthetic-algorithms.lua | synthetic (this repo) | none | exit 0 | differential PASS (local; CI on next run) | string.char in expression/method positions, escape forms, \z continuation |
 | 77f-hello-src.lua | ground truth (77fuscator repo) | 77fuscator (text match) | identity | differential PASS (CI) | rewriter does not break plain source |
 | 77f-bench-src.lua | ground truth | 77fuscator (text match) | identity | differential PASS (CI) | same |
 | 77f-hello-obf.lua | obfuscated, 77fuscator 0.6.1 | 77fuscator | exit 0, escapes decoded | not runnable in sandbox | **partial at most**; flattened VM not recovered |

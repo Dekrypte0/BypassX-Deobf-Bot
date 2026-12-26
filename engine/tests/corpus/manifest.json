@@ -17,6 +17,21 @@
       "notes": "Written for this repo. Exercises decimal/hex escapes and string.char folding, so the differential check is meaningful for the rewriter."
     },
     {
+      "id": "synthetic-algorithms",
+      "file": "synthetic-algorithms.lua",
+      "role": "synthetic",
+      "source": {
+        "repo": "Dekrypte0/BypassX-Deobf-Bot",
+        "path": "engine/tests/corpus/synthetic-algorithms.lua",
+        "commit": "this repository (MIT)"
+      },
+      "license": "MIT",
+      "sha256": "f1281ae17a44",
+      "detect_primary": null,
+      "differential": "runnable",
+      "notes": "Authored for this repo. string.char in expression and method-call positions, escape forms (\\\\9, \\\\10, \\\\34, \\\\92, \\\\u{}, \\\\x, \\\\z continuation). Expected output is produced by the sandbox runner and checked by differential."
+    },
+    {
       "id": "77f-hello-src",
       "file": "77f-hello-src.lua",
       "role": "ground-truth",

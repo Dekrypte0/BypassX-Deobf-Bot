@@ -35,3 +35,10 @@ from the GitHub API.
 
 Licensing note: GPL-3.0 code cannot be copied into this MIT repository. Items marked
 "none" grant no reuse rights, so they are for analysis only.
+
+## Reviewed and not used
+
+| Project | Decision | Reason |
+| --- | --- | --- |
+| binxgtl/luau-vmp-deobf (MIT) | not ported | Strict-mode run failed on the Luraph v14.7 fixture ("dispatcher loop not found"). Default flow runs bootstrap in a lexical sandbox and uploads derived bytecode to lua.expert. MoonVeil appears only as a profile and docs, with no implementation or tests. |
+| terrorlua/obfuscator-samples (public, no license file, GitHub license: null) | not used | Public visibility is not a license. It contains Luraph, MoonSec, MoonVeil, IronBrew and other families, but no grant of rights to copy or test with them. Sample files were not copied into the repo or the workspace. |

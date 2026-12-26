@@ -53,7 +53,7 @@ for (const s of manifest.samples) {
     encoding: 'utf8',
   });
   if (r.status !== 0) {
-    rows.push(`FAIL ${s.id}: engine exit ${r.status} ${r.stderr.trim()}`);
+    rows.push(`FAIL ${s.id}: engine exit ${r.status} ${String(r.stderr || r.error || '').trim()}`);
     failures++;
     continue;
   }
