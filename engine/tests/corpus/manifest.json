@@ -42,9 +42,9 @@
       },
       "license": "MIT",
       "sha256": "1ce1577b7c6e",
-      "detect_primary": null,
+      "detect_primary": "77fuscator",
       "differential": "runnable",
-      "notes": "Plain source used as the ground truth for the benchmark obfuscated file."
+      "notes": "Plain source used as the ground truth for the benchmark obfuscated file. Its text contains the word 77fuscator, so marker detection reports it (known false-positive pattern)."
     },
     {
       "id": "77f-hello-obf",

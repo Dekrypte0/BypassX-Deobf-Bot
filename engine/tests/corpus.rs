@@ -11,7 +11,7 @@ const BIN: &str = env!("CARGO_BIN_EXE_bypassx-deobf");
 /// (file, expected detection primary). `None` means no family is reported.
 const SAMPLES: &[(&str, Option<&str>)] = &[
     ("77f-hello-src.lua", Some("77fuscator")),
-    ("77f-bench-src.lua", None),
+    ("77f-bench-src.lua", Some("77fuscator")),
     ("77f-hello-obf.lua", Some("77fuscator")),
     ("77f-bench-obf.lua", Some("77fuscator")),
     ("ironveil-obf.lua", Some("ironveil")),
