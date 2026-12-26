@@ -34,7 +34,20 @@ jobs:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: rustfmt, clippy
       - name: rustfmt
-        run: cargo fmt --all -- --check
+        id: fmt
+        run: |
+          set +e
+          cargo fmt --all -- --check > "$RUNNER_TEMP/fmt.diff" 2>&1
+          rc=$?
+          cat "$RUNNER_TEMP/fmt.diff"
+          exit $rc
+      - name: upload rustfmt diff
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rustfmt-diff
+          path: ${{ runner.temp }}/fmt.diff
+          if-no-files-found: ignore
       - name: clippy
         run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - name: test
