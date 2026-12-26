@@ -145,3 +145,33 @@ jobs:
             "$GITHUB_WORKSPACE/engine/target/$TARGET/release/bypassx-deobf" \
             "$GITHUB_WORKSPACE/engine/tests/corpus" | tee differential.txt
           { echo "### differential"; cat differential.txt; } >> "$GITHUB_STEP_SUMMARY"
+
+  # TEMPORARY: applies rustfmt on the runner and pushes it (commit message marker).
+  format-fix:
+    name: TEMP apply rustfmt
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[format-fix]')
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: rustfmt
+      - name: format and push
+        run: |
+          cargo fmt --all
+          if git diff --quiet; then echo "already formatted"; exit 0; fi
+          git diff --stat
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -m "style(engine): apply rustfmt (CI-generated)"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
