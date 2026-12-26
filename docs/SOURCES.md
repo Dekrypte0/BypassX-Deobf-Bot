@@ -16,3 +16,22 @@ from any project below; this list only records what was checked.
 
 Any future port must keep the upstream copyright and license notice and must not
 execute samples outside the engine's no-execution design.
+
+## Added from web search (2026-12-26)
+
+Capability claims below come from search snippets and a third-party index
+(luau.site). They have not been verified by running any tool. Licenses were read
+from the GitHub API.
+
+| Project | Claimed target (unverified) | License (GitHub) | Usable for code reuse? |
+| --- | --- | --- | --- |
+| binxgtl/luau-vmp-deobf | Luraph v14.7, MoonVeil v1.4.5 | MIT | yes, with notice |
+| Junoeh/luau-vmp-deobf (fork of binxgtl) | same | MIT | yes, with notice (prefer upstream) |
+| KryptIT/luraph-v15-v14.x-deobfuscator (also at larpcorrupt/...) | Luraph v14.7–v15 | none | no; reference reading only |
+| axomtools/ironbrew2-deobfuscator | IronBrew 2.7.x | none | no; reference reading only |
+| 0x251/Prometheus-DeobfuscatorV2 | Prometheus | none | no; reference reading only |
+| tupsutumppu MoonSec V3 devirtualizer | MoonSec v3 | GPL-3.0 (per index) | no for an MIT repo; reference only |
+| caomod2077 Luraph v15 pipeline (per index) | Luraph v15 | MIT (per index) | not yet checked |
+
+Licensing note: GPL-3.0 code cannot be copied into this MIT repository. Items marked
+"none" grant no reuse rights, so they are for analysis only.
