@@ -116,3 +116,32 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --title "bypassx-deobf $GITHUB_REF_NAME" \
             --notes "Linux x86_64 (glibc >= 2.35) build of the static deobfuscation engine. Verify with SHA256SUMS."
+
+  differential:
+    name: differential (rewrite vs original, sandboxed Lua)
+    needs: test
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          targets: ${{ env.TARGET }}
+      - name: build engine
+        run: cargo build --locked --release --target "$TARGET"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: install pinned sandbox runtime
+        working-directory: scripts/differential
+        run: npm ci --ignore-scripts
+      - name: run differential checks
+        working-directory: ${{ github.workspace }}
+        run: |
+          node scripts/differential/differential.js \
+            "$GITHUB_WORKSPACE/engine/target/$TARGET/release/bypassx-deobf" \
+            "$GITHUB_WORKSPACE/engine/tests/corpus" | tee differential.txt
+          { echo "### differential"; cat differential.txt; } >> "$GITHUB_STEP_SUMMARY"
