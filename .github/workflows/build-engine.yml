@@ -1,207 +1,98 @@
-name: build-engine
+name: engine
 
-# Builds the REAL BypassX deobfuscation engine for Linux x86-64 (glibc 2.31+)
-# and publishes the gzipped executable `bypassx-deobf.gz` as a GitHub Release
-# asset on THIS repo (Dekrypte0/BypassX-Deobf-Bot). The bot, Dockerfile and
-# render.yaml then download it via ENGINE_URL.
-#
-# IMPORTANT: the engine is a separate Rust workspace (per README: "64 Rust
-# crates, engine 0.12.0"). This repo does NOT contain that source. The workflow
-# checks the engine source out from ENGINE_REPO (default LegendXD221/BypassX-Deobf)
-# using the ENGINE_REPO_TOKEN secret. If that repo is private, the token must have
-# `repo` scope. If it is public, the default GITHUB_TOKEN works.
-#
-# The workflow does NOT execute any user sample — it only runs `--version` and a
-# static CLI-surface check (each subcommand is invoked with a deliberately missing
-# input to confirm the subcommand + flags parse). This keeps the build safe.
+# Builds, tests and (on tag) publishes the bypassx-deobf Rust engine.
+# Runs on GitHub-hosted runners, which have crates.io access and a Rust toolchain.
+# Ubuntu 22.04 => glibc 2.35, which runs on Debian bookworm (glibc 2.36) hosts.
+
 on:
-  workflow_dispatch:
-    inputs:
-      engine_repo:
-        description: "Owner/name of the engine source repo (where the Rust workspace lives). NOTE: the historical LegendXD221/BypassX-Deobf repo is GONE — you must supply a repo that currently holds the engine source."
-        required: true
-        default: ""
-      engine_ref:
-        description: "Git ref to build (branch, tag, or sha)"
-        required: true
-        default: "main"
-      binary_name:
-        description: "Name of the produced executable inside target/<triple>/release/"
-        required: true
-        default: "bypassx-deobf"
-      build_command:
-        description: "Override the cargo build command (e.g. for a workspace member)"
-        required: false
-        default: "cargo build --release --target x86_64-unknown-linux-gnu"
-      release_tag:
-        description: "Release/asset tag. Leave empty to derive from --version output."
-        required: false
-        default: ""
-  # Also build when an `engine-*` tag is pushed.
   push:
-    tags:
-      - "engine-*"
+    branches: [main, "arena/**"]
+    paths: ["engine/**", ".github/workflows/build-engine.yml"]
+    tags: ["engine-v*"]
+  pull_request:
+    paths: ["engine/**", ".github/workflows/build-engine.yml"]
+  workflow_dispatch:
 
 permissions:
-  contents: write   # create the release + upload the .gz asset + push the tag
+  contents: read
+
+env:
+  RUST_TOOLCHAIN: "1.85.0"
+  TARGET: x86_64-unknown-linux-gnu
 
 jobs:
-  build-linux:
-    name: build bypassx-deobf (x86_64-unknown-linux-gnu)
-    runs-on: ubuntu-22.04   # glibc 2.35; runs fine on Render (node:22-slim, glibc 2.36).
-                            # Use ubuntu-20.04 in the runner field if you need glibc 2.31+.
+  test:
+    name: fmt, clippy, test
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: engine
     steps:
-      - name: Validate inputs (engine source repo is required)
-        run: |
-          if [ -z "${{ github.event.inputs.engine_repo }}" ]; then
-            echo "::error::engine_repo is empty. The historical LegendXD221/BypassX-Deobf repo is GONE."
-            echo "Provide a repo that currently holds the BypassX engine Rust source (or a tarball), then re-run."
-            exit 1
-          fi
-          echo "Building engine from: ${{ github.event.inputs.engine_repo }} @ ${{ github.event.inputs.engine_ref || 'main' }}"
-
-      - name: Checkout engine source
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
         with:
-          repository: ${{ github.event.inputs.engine_repo }}
-          ref: ${{ github.event.inputs.engine_ref || 'main' }}
-          token: ${{ secrets.ENGINE_REPO_TOKEN || secrets.GITHUB_TOKEN }}
-          submodules: recursive
-          path: engine-src
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: rustfmt, clippy
+      - name: rustfmt
+        run: cargo fmt --all -- --check
+      - name: clippy
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
+      - name: test
+        run: cargo test --locked --all-targets
 
-      - name: Install Rust (stable) + x86_64-unknown-linux-gnu target
-        uses: dtolnay/rust-toolchain@stable
+  build:
+    name: build release (${{ env.TARGET }})
+    needs: test
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
         with:
-          targets: x86_64-unknown-linux-gnu
-
-      - name: Cache cargo
-        uses: actions/cache@v4
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          targets: ${{ env.TARGET }}
+      - name: build
+        run: cargo build --locked --release --target "$TARGET"
+      - name: smoke test
+        run: |
+          BIN="target/$TARGET/release/bypassx-deobf"
+          "$BIN" --version
+          "$BIN" --help >/dev/null
+          ldd "$BIN" | tee /dev/stderr | grep -q "GLIBC" || true
+          objdump -T "$BIN" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
+      - name: package
+        run: |
+          BIN="target/$TARGET/release/bypassx-deobf"
+          mkdir -p dist
+          cp "$BIN" dist/bypassx-deobf
+          gzip -9 -c "$BIN" > dist/bypassx-deobf.gz
+          (cd dist && sha256sum bypassx-deobf bypassx-deobf.gz > SHA256SUMS)
+          cat dist/SHA256SUMS
+      - uses: actions/upload-artifact@v4
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            engine-src/target
-          key: bypassx-engine-${{ runner.os }}-${{ hashFiles('engine-src/Cargo.lock', 'engine-src/**/Cargo.toml') }}
-          restore-keys: |
-            bypassx-engine-${{ runner.os }}-
+          name: bypassx-deobf-${{ env.TARGET }}
+          path: engine/dist/*
+          if-no-files-found: error
 
-      - name: Build release (Linux x86-64)
-        working-directory: engine-src
-        run: ${{ github.event.inputs.build_command || 'cargo build --release --target x86_64-unknown-linux-gnu' }}
-
-      - name: Locate the engine binary
-        id: locate
-        working-directory: engine-src
-        run: |
-          TRIPLE=x86_64-unknown-linux-gnu
-          NAME="${{ github.event.inputs.binary_name || 'bypassx-deobf' }}"
-          CANDIDATES=(
-            "target/$TRIPLE/release/$NAME"
-            "target/release/$NAME"
-            "target/$TRIPLE/release/${NAME/-/_}"
-            "target/release/${NAME/-/_}"
-          )
-          BIN=""
-          for c in "${CANDIDATES[@]}"; do
-            if [ -x "$c" ]; then BIN="$c"; break; fi
-          done
-          # Fallback: the single executable in the release dir (workspace default member).
-          if [ -z "$BIN" ]; then
-            BIN=$(find target/$TRIPLE/release target/release -maxdepth 1 -type f -executable \
-                  ! -name '*.so' ! -name '*.d' 2>/dev/null | head -n1)
-          fi
-          if [ -z "$BIN" ]; then
-            echo "::error::Could not find a built executable. Inspect the build step output."
-            ls -R target | head -n 100
-            exit 1
-          fi
-          echo "binary=$PWD/$BIN" >> "$GITHUB_OUTPUT"
-          echo "found: $BIN"
-
-      - name: Smoke test — --version (hard gate)
-        run: |
-          BIN="${{ steps.locate.outputs.binary }}"
-          OUT=$("$BIN" --version 2>&1)
-          STATUS=$?
-          echo "--- $BIN --version ---"
-          echo "$OUT"
-          if [ "$STATUS" -ne 0 ]; then
-            echo "::error::--version exited with status $STATUS"
-            exit 1
-          fi
-          FIRST=$(printf '%s\n' "$OUT" | head -n1 | tr -d '\r' | cut -c1-80)
-          if [ -z "$FIRST" ]; then
-            echo "::error::--version produced no output"
-            exit 1
-          fi
-          echo "version_line=$FIRST" >> "$GITHUB_OUTPUT"
-        id: smoke
-
-      - name: Static CLI-surface check (no sample executed)
-        run: |
-          BIN="${{ steps.locate.outputs.binary }}"
-          mkdir -p /tmp/engine-out
-          # Each shape used by src/engine.js, invoked with a NON-EXISTENT input in
-          # the correct positional slot. A file/input error means the subcommand +
-          # flags were parsed correctly. An "unrecognized subcommand" / usage dump
-          # means the CLI surface is wrong. This never executes a real sample.
-          check() {
-            local desc="$1"; shift
-            local out err
-            out=$("$BIN" "$@" 2>&1)
-            err=$?
-            if printf '%s' "$out" | grep -qiE 'unrecognized|unexpected argument|no such subcommand|invalid command|command not found|did you mean'; then
-              echo "WARN [$desc]: CLI rejected the subcommand/flags: $out"
-            else
-              echo "OK   [$desc]: subcommand + flags parsed (exit=$err)."
-            fi
-          }
-          check "lua deobfuscate"  lua deobfuscate /nonexistent/bypassx-input.lua --family luraph --out /tmp/engine-out/o --i-have-authorization --force --json --quiet --progress never
-          check "auto"             auto /nonexistent/bypassx-input.lua -o /tmp/engine-out --max-depth 6 --capture-stages --json --quiet --progress never
-          check "pyarmor unpack"   pyarmor unpack /nonexistent/bypassx-input --o /tmp/engine-out --force --quiet
-          check "py decompile"     py decompile /nonexistent/bypassx-input -o /tmp/engine-out --force --quiet --progress never
-
-      - name: Strip + compress
-        id: compress
-        run: |
-          BIN="${{ steps.locate.outputs.binary }}"
-          strip "$BIN" || true
-          gzip -9 -c "$BIN" > bypassx-deobf.gz
-          ls -lh bypassx-deobf.gz
-          echo "uncompressed_bytes=$(stat -c%s "$BIN")" >> "$GITHUB_OUTPUT"
-          echo "compressed_bytes=$(stat -c%s bypassx-deobf.gz)" >> "$GITHUB_OUTPUT"
-
-      - name: Resolve release tag
-        id: tag
-        run: |
-          TAG="${{ github.event.inputs.release_tag }}"
-          if [ -z "$TAG" ]; then
-            V="${{ steps.smoke.outputs.version_line }}"
-            V=$(printf '%s' "$V" | tr -c 'A-Za-z0-9._-' '-' | sed -E 's/^-+|-+$//g' | cut -c1-40)
-            if [ -z "$V" ]; then V="$(date -u +%Y%m%dT%H%M%SZ)"; fi
-            TAG="engine-$V"
-          fi
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "release tag: $TAG"
-
-      - name: Publish Release asset (bypassx-deobf.gz)
+  release:
+    name: publish release
+    if: startsWith(github.ref, 'refs/tags/engine-v')
+    needs: build
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bypassx-deobf-${{ env.TARGET }}
+          path: dist
+      - name: create release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          # Idempotent: replace any existing release/tag with the same name.
-          # --cleanup-tag removes the git tag via the API (no local repo checkout
-          # of this bot repo is needed, since we only check out the engine source).
-          gh release delete "$TAG" -y --repo "$GITHUB_REPOSITORY" --cleanup-tag 2>/dev/null || true
-          gh release create "$TAG" bypassx-deobf.gz \
+          gh release create "$GITHUB_REF_NAME" dist/bypassx-deobf.gz dist/bypassx-deobf dist/SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" \
-            --title "bypassx-deobf $TAG" \
-            --notes "Linux x86-64 (glibc 2.31+) static-analysis engine.
-          - Target triple: x86_64-unknown-linux-gnu
-          - Built from: ${{ github.event.inputs.engine_repo || 'LegendXD221/BypassX-Deobf' }} @ ${{ github.event.inputs.engine_ref || 'main' }}
-          - --version: ${{ steps.smoke.outputs.version_line }}
-          - Uncompressed binary: ${{ steps.compress.outputs.uncompressed_bytes }} bytes
-          - Asset: bypassx-deobf.gz
-          - ENGINE_URL: https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/bypassx-deobf.gz" \
-            --latest
-          echo "Published https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/bypassx-deobf.gz"
+            --title "bypassx-deobf $GITHUB_REF_NAME" \
+            --notes "Linux x86_64 (glibc >= 2.35) build of the static deobfuscation engine. Verify with SHA256SUMS."
