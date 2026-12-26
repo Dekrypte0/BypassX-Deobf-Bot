@@ -25,7 +25,11 @@ fn corpus(file: &str) -> PathBuf {
 }
 
 fn run_clean(args: &[&str]) -> Output {
-    Command::new(BIN).args(args).env_clear().output().expect("spawn")
+    Command::new(BIN)
+        .args(args)
+        .env_clear()
+        .output()
+        .expect("spawn")
 }
 
 fn scratch(name: &str) -> PathBuf {
@@ -46,7 +50,10 @@ fn detection_matches_manifest() {
                 s.contains(&format!("\"primary\":\"{fam}\"")),
                 "{file}: expected primary {fam}, got {s}"
             ),
-            None => assert!(s.contains("\"primary\":null"), "{file}: expected no family, got {s}"),
+            None => assert!(
+                s.contains("\"primary\":null"),
+                "{file}: expected no family, got {s}"
+            ),
         }
     }
 }
@@ -83,7 +90,12 @@ fn plain_source_is_left_unchanged() {
     let dir = scratch("identity");
     let out = dir.join("out.lua");
     let src = corpus("77f-hello-src.lua");
-    let o = run_clean(&["deobfuscate", src.to_str().unwrap(), "--out", out.to_str().unwrap()]);
+    let o = run_clean(&[
+        "deobfuscate",
+        src.to_str().unwrap(),
+        "--out",
+        out.to_str().unwrap(),
+    ]);
     assert_eq!(o.status.code(), Some(0));
     assert_eq!(fs::read(&src).unwrap(), fs::read(&out).unwrap());
     let _ = fs::remove_dir_all(dir);
