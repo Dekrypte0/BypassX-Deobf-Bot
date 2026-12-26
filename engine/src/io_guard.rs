@@ -32,8 +32,7 @@ pub fn read_input(path: &Path, max_bytes: u64) -> Result<Vec<u8>, EngineError> {
             meta.len()
         )));
     }
-    let file = File::open(path)
-        .map_err(|e| EngineError::Io(format!("cannot open input: {e}")))?;
+    let file = File::open(path).map_err(|e| EngineError::Io(format!("cannot open input: {e}")))?;
     // Read at most max_bytes + 1 so a file that grows after stat is still caught.
     let mut buf = Vec::new();
     file.take(max_bytes + 1)

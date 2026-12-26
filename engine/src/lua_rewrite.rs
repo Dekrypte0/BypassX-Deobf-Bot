@@ -450,7 +450,11 @@ mod tests {
 
     #[test]
     fn does_not_fold_shadowed_or_member_names() {
-        for src in ["mystring.char(65)", "obj.string.char(65)", "x:string.char(65)"] {
+        for src in [
+            "mystring.char(65)",
+            "obj.string.char(65)",
+            "x:string.char(65)",
+        ] {
             let (out, st) = run(src);
             assert_eq!(out, src);
             assert_eq!(st.char_folds, 0);

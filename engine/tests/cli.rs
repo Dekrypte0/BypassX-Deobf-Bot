@@ -53,7 +53,12 @@ fn deobfuscate_fixture_recovers_literals() {
         "--out",
         out_path.to_str().unwrap(),
     ]);
-    assert_eq!(code(&o), 0, "stderr: {}", String::from_utf8_lossy(&o.stderr));
+    assert_eq!(
+        code(&o),
+        0,
+        "stderr: {}",
+        String::from_utf8_lossy(&o.stderr)
+    );
     let text = fs::read_to_string(&out_path).expect("read output");
     assert!(text.contains("local s = \"Hello\""), "{text}");
     assert!(text.contains("local t = (\"World\")"), "{text}");
@@ -83,7 +88,12 @@ fn oversize_input_is_rejected() {
 #[test]
 fn max_bytes_out_of_range_is_usage_error() {
     assert_eq!(
-        code(&run(&["detect", fixture().to_str().unwrap(), "--max-bytes", "0"])),
+        code(&run(&[
+            "detect",
+            fixture().to_str().unwrap(),
+            "--max-bytes",
+            "0"
+        ])),
         2
     );
     assert_eq!(

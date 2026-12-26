@@ -105,7 +105,9 @@ fn parse_opts(args: &[String], need_out: bool) -> Result<Opts, EngineError> {
     }
     let input = input.ok_or_else(|| EngineError::Usage("missing input file".into()))?;
     if need_out && out.is_none() {
-        return Err(EngineError::Usage("deobfuscate requires --out <file>".into()));
+        return Err(EngineError::Usage(
+            "deobfuscate requires --out <file>".into(),
+        ));
     }
     Ok(Opts {
         input,
